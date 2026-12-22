@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tracker</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/js/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#view">Skip to content</a>
+  <header class="top">
+    <a class="brand" href="#/"><img src="/icon.svg" alt="" width="28" height="28"> Tracker</a>
+    <label class="role">I am the
+      <select id="role">
+        <option value="pm">Manager</option>
+        <option value="ba">Business analyst</option>
+        <option value="qa">QA analyst</option>
+      </select>
+    </label>
+  </header>
+  <main id="view" tabindex="-1"><p class="muted">Loading…</p></main>
+  <div id="message" role="status" aria-live="polite"></div>
+  <noscript>This page needs JavaScript.</noscript>
+</body>
+</html>

@@ -1,0 +1,11 @@
+node_modules
+.git
+.github
+.claude
+.env
+.env.*
+.vibehub
+docs
+k8s
+tests
+*.md

@@ -1,0 +1,153 @@
+# Project report: requirement, sprint and test tracker
+
+CENG413 term project, Istanbul Okan University, December 2026
+Amirreza Bizhaniaval, 220218360, individual project
+
+## 1. The problem
+
+In a software team, different people know different parts. The manager knows the plan, the business
+analyst knows what the product must do, and the QA analyst knows what was tested. When somebody
+asks "is this finished?", each person gives a different answer.
+
+This product gives one answer, based on test results and not on opinions.
+
+## 2. What it does
+
+| Role | Work in the product |
+|---|---|
+| Manager | Creates the project, the main requirements (epics) and the sprints |
+| Business analyst | Writes the requirements under each epic, with acceptance criteria |
+| QA analyst | Writes tests with ordered steps, runs them and records the result |
+
+Everything is connected in one chain: **epic → requirement → test → step → result**. From a red
+requirement you can follow the chain to the exact step that failed.
+
+![Requirements under their epics](images/requirements.png)
+
+## 3. The core rule
+
+A person never types a status. The program works it out ([src/status.js](../src/status.js)):
+
+| If | Then |
+|---|---|
+| Any step of a test failed | The test failed |
+| All steps passed | The test passed |
+| All tests of a requirement passed | The requirement is verified |
+| Any test of a requirement failed | The requirement failed |
+| Some tests have not run yet, or there are no tests | The requirement is waiting for tests |
+
+Three cases the brief does not describe, and what I decided:
+
+- **A requirement without tests is "waiting".** Nobody has proven it, so it must not look verified.
+- **"Failed" wins over "not run".** One failure is already enough to know there is a problem.
+- **If the steps of a test change, the old result stops counting.** It was a result for other steps.
+  The old run stays in the history.
+
+## 4. Features
+
+The brief gives five blocks of features with their number ranges. The text for each single number
+below is my own reading of those blocks.
+
+| No. | Feature | Where |
+|---|---|---|
+| FR-01 to 03 | Create, edit, archive and restore a project | `routes/projects.js` |
+| FR-04 | Epics with high, medium or low priority | `routes/projects.js` |
+| FR-05, 06 | Create a requirement with acceptance criteria; edit or delete it | `routes/requirements.js` |
+| FR-07 | Filter by epic, status and words | `routes/requirements.js` |
+| FR-08 | See the tests linked to a requirement | `store.js` |
+| FR-09, 10 | Create a test for a requirement, with ordered steps | `routes/tests.js` |
+| FR-11 to 13 | Edit, copy and delete a test | `routes/tests.js` |
+| FR-14 | Create and edit a sprint | `routes/sprints.js` |
+| FR-15, 16 | Add and remove requirements | `routes/sprints.js` |
+| FR-17 | States: planned, active, completed | `routes/sprints.js` |
+| FR-18, 19 | Set a result for each step; add tester, note and a link to evidence | `routes/tests.js` |
+| FR-20, 21 | Calculated status of tests and requirements | `status.js` |
+| FR-22, 23 | Sprint board with progress that updates itself | `routes/sprints.js`, `public/js/sprints.js` |
+| FR-24 | History of all runs of a test | `routes/tests.js` |
+
+Optional part, done partly: the API checks the role and answers 403 if it is not allowed. There is
+no login (see section 8).
+
+![Running a test step by step](images/run-test.png)
+
+## 5. How it is built
+
+```mermaid
+flowchart LR
+  B[Browser<br>plain HTML, CSS, JavaScript] -- asks every 3 seconds --> A1[App, copy 1<br>Node.js + Express]
+  B --> A2[App, copy 2]
+  A1 --> D[(PostgreSQL)]
+  A2 --> D
+```
+
+- **The app is stateless.** It keeps nothing in its own memory or on its own disk. If a copy stops,
+  another copy continues. All data is in PostgreSQL.
+- **Only two libraries** are used in the app: Express (web server) and pg (database connection).
+- **The board asks again every 3 seconds.** An always-open connection would be faster, but then each
+  copy of the app would have to tell the other copies about changes. Three seconds is enough here.
+
+### Database
+
+```mermaid
+erDiagram
+  projects ||--o{ epics : has
+  projects ||--o{ sprints : has
+  epics ||--o{ requirements : has
+  requirements ||--o{ test_cases : "is checked by"
+  test_cases ||--o{ test_steps : "has ordered"
+  test_cases ||--o{ test_runs : "was run as"
+  test_runs ||--o{ step_results : has
+  sprints ||--o{ sprint_requirements : contains
+  requirements ||--o{ sprint_requirements : "is planned in"
+```
+
+Two people can act at the same moment. For example, two managers could put one requirement into two
+sprints. The database locks the requirement for a moment, so only one of them succeeds.
+
+## 6. Engineering rules of the course
+
+| Rule | How it is done |
+|---|---|
+| Stateless, data in a database | PostgreSQL. Tested with two copies on Kubernetes. |
+| Non-root user, fixed base image | User 1000, `node:22.24.0-alpine3.24` |
+| Settings from the environment | `DATABASE_URL`, `PORT`, `SEED_DEMO`. The password is in a Secret, not in the code. |
+| Health endpoint | `/healthz` (alive) and `/readyz` (can reach the database) |
+| Resource limits | At most half a CPU and 256 MB of memory |
+| Tests and pipeline with security checks | Six stages in `pipeline.sh`, the same on a laptop and on GitHub |
+| README and AI log | [README](../README.md), [AI log](AI-LOG.md) |
+
+## 7. Testing
+
+There are **27 automated tests**: 13 for the core rules and 14 that send real requests to the server
+with a real PostgreSQL database. They run 98% of the lines in `src` (the start file `server.js` is
+not counted).
+
+I also checked that the checks work. With a risky line, a fake key, an unpinned image and a root user
+added on purpose, the right stages turned red. With the core rule broken on purpose, two tests failed.
+
+| Checked by hand | Result |
+|---|---|
+| Full demo in a real browser with two windows | The other board changed by itself, in under 4 seconds |
+| Containers removed and created again | All data was still there |
+| Database stopped, then started | The app answered 503, then worked again without a restart |
+| Two copies on a local Kubernetes cluster | Both ready; the example project was added only once |
+| One of the two copies stopped during 60 requests | All 60 requests were answered |
+| Phone-size screen | No page is wider than the screen |
+
+The Kubernetes test found a real mistake: if the database started later than the app, the example
+project was never added, because the app tried only once. Now it tries again every 3 seconds.
+
+## 8. Limits
+
+- **There is no login.** Each person chooses a role, and the API checks it, but nobody has to prove
+  who they are. Before real use, the role must come from a login.
+- **Evidence is a link,** not an uploaded file.
+- **A test belongs to one requirement.** If one test should check two requirements, it must be copied.
+- **All requirements of a project are loaded together** to calculate their status. This is fine for
+  hundreds of requirements, but I have not measured it with many thousands.
+
+## 9. What comes next
+
+1. A real login, with a role for each person in each project.
+2. Uploading screenshots as evidence.
+3. A message to the team when a requirement turns red.

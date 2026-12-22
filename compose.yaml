@@ -1,0 +1,37 @@
+# The app and its database on your own computer:  docker compose up --build
+name: ceng413-tracker
+
+services:
+  app:
+    build: .
+    image: ceng413-tracker:1.0.0
+    environment:
+      DATABASE_URL: postgres://tracker:${POSTGRES_PASSWORD:?copy .env.example to .env first}@db:5432/tracker
+      SEED_DEMO: ${SEED_DEMO:-false}
+    ports: ["8080:8080"]
+    depends_on:
+      db: { condition: service_healthy }
+    # The app saves nothing on its own disk, so the disk can be read-only.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    cpus: 0.5
+    stop_grace_period: 25s
+
+  db:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: tracker
+      POSTGRES_DB: tracker
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env first}
+    volumes: ["db-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "tracker"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    mem_limit: 256m
+
+volumes:
+  db-data:

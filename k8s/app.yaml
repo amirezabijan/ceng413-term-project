@@ -1,0 +1,59 @@
+# The app on Kubernetes. The password is NOT here. Create it first:
+#   kubectl create secret generic tracker-db --from-literal=DATABASE_URL='postgres://...'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tracker-config
+data:
+  PORT: "8080"
+  SEED_DEMO: "true"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tracker
+spec:
+  replicas: 2 # possible because the app is stateless
+  selector:
+    matchLabels: { app: tracker }
+  template:
+    metadata:
+      labels: { app: tracker }
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 25
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: app
+          image: ceng413-tracker:1.0.0
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef: { name: tracker-config }
+            - secretRef: { name: tracker-db }
+          resources:
+            requests: { cpu: 50m, memory: 96Mi } # what it normally needs
+            limits: { cpu: 500m, memory: 256Mi } # the most it may use
+          livenessProbe: # no answer: restart the container
+            httpGet: { path: /healthz, port: 8080 }
+            initialDelaySeconds: 5
+          readinessProbe: # no database: send no visitors here
+            httpGet: { path: /readyz, port: 8080 }
+            periodSeconds: 5
+            timeoutSeconds: 6
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tracker
+spec:
+  selector: { app: tracker }
+  ports:
+    - port: 80
+      targetPort: 8080

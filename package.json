@@ -1,0 +1,28 @@
+{
+  "name": "ceng413-tracker",
+  "version": "1.0.0",
+  "description": "CENG413 term project: tracks requirements, sprints and tests",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test --test-concurrency=1 --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-exclude='src/server.js' --test-coverage-lines=80 'tests/*.test.js'",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "express": "5.3.0",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@secretlint/secretlint-rule-preset-recommend": "13.1.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-security": "4.2.1",
+    "globals": "17.15.0",
+    "secretlint": "13.1.0"
+  }
+}

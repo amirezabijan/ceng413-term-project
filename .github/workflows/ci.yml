@@ -1,0 +1,47 @@
+# Runs on every push: first the quality gate, then the real image is built and started.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read # the least this workflow needs
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      # Actions are pinned to an exact commit, because a tag like v4 can be moved.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: ./pipeline.sh
+      - name: SBOM, the list of every library inside the app
+        run: npm sbom --omit=dev --sbom-format=cyclonedx > sbom.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sbom
+          path: sbom.json
+
+  image:
+    needs: quality # a red gate stops here
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Build the image, start it with its database, and check it
+        run: |
+          echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)" > .env
+          docker compose up --build --detach --wait --wait-timeout 120
+          curl --fail --silent --show-error http://localhost:8080/readyz
+          test "$(docker compose exec -T app id -u)" = "1000"
+      - name: Show the logs if something failed
+        if: failure()
+        run: docker compose logs
