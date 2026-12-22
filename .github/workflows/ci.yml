@@ -39,6 +39,8 @@ jobs:
       - name: Build the image, start it with its database, and check it
         run: |
           echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)" > .env
+          echo "LOGIN_PASSWORD=$(openssl rand -hex 16)" >> .env
+          echo "SESSION_SECRET=$(openssl rand -hex 32)" >> .env
           docker compose up --build --detach --wait --wait-timeout 120
           curl --fail --silent --show-error http://localhost:8080/readyz
           test "$(docker compose exec -T app id -u)" = "1000"

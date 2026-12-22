@@ -8,6 +8,8 @@ services:
     environment:
       DATABASE_URL: postgres://tracker:${POSTGRES_PASSWORD:?copy .env.example to .env first}@db:5432/tracker
       SEED_DEMO: ${SEED_DEMO:-false}
+      LOGIN_PASSWORD: ${LOGIN_PASSWORD:?copy .env.example to .env first}
+      SESSION_SECRET: ${SESSION_SECRET:?copy .env.example to .env first}
     ports: ["8080:8080"]
     depends_on:
       db: { condition: service_healthy }

@@ -23,4 +23,4 @@ calculated and never typed in, published on VibeHub, every line explainable.
 - **Editing the steps of a test makes its old result invalid.** The test must be run again.
 - **A run keeps a copy of the step text,** so old runs still make sense after an edit.
 - **The board asks the server every 3 seconds.** No open connections, so any number of app copies works.
-- **Roles are chosen, not proven.** The API checks the role and answers 403, but there is no login yet.
+- **Sign-in gives a signed ticket.** The role is read from the ticket (`src/auth.js`), not from the browser. No sessions are stored, so any number of app copies work, as long as they share `SESSION_SECRET`.

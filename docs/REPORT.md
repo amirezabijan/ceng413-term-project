@@ -65,8 +65,11 @@ below is my own reading of those blocks.
 | FR-22, 23 | Sprint board with progress that updates itself | `routes/sprints.js`, `public/js/sprints.js` |
 | FR-24 | History of all runs of a test | `routes/tests.js` |
 
-Optional part, done partly: the API checks the role and answers 403 if it is not allowed. There is
-no login (see section 8).
+Optional part: sign-in with a role and a password (`src/auth.js`). The server answers with a signed
+ticket (HMAC) that holds the role and is valid for 8 hours. Every API request needs the ticket (else 401),
+and the role is read from it, so it cannot be faked; a role that is not allowed gets 403. After 5 wrong
+passwords in a minute, that address must wait. The password and the signing key are environment
+variables, never in Git. Limit: one shared password, no personal accounts (see section 8).
 
 ![Running a test step by step](images/run-test.png)
 
@@ -139,8 +142,9 @@ project was never added, because the app tried only once. Now it tries again eve
 
 ## 8. Limits
 
-- **There is no login.** Each person chooses a role, and the API checks it, but nobody has to prove
-  who they are. Before real use, the role must come from a login.
+- **One shared password for all roles.** Anyone who knows it can sign in as any role, and the app
+  does not know *who* the person is (the tester types a name). Before real use: one account per person,
+  with stored password hashes. The wrong-password limit is kept in memory, so it counts per app copy.
 - **Evidence is a link,** not an uploaded file.
 - **A test belongs to one requirement.** If one test should check two requirements, it must be copied.
 - **Measured with 5,000 requirements** (10,000 tests, 20,000 runs; `scripts/load-test/run.sh`, results in
@@ -152,6 +156,6 @@ project was never added, because the app tried only once. Now it tries again eve
 
 ## 9. What comes next
 
-1. A real login, with a role for each person in each project.
+1. Personal accounts, with a role for each person in each project.
 2. Uploading screenshots as evidence.
 3. A message to the team when a requirement turns red.

@@ -26,7 +26,8 @@ docker run -d --name "$DB" --network "$NET" --memory 256m \
 until docker exec "$DB" pg_isready -h 127.0.0.1 -U tracker >/dev/null 2>&1; do sleep 1; done
 
 docker run -d --name "$APP" --network "$NET" -p "$PORT:8080" --memory 256m --cpus 0.5 --read-only \
-  -e DATABASE_URL="postgres://tracker:$PASS@$DB:5432/tracker" ceng413-tracker:load-test >/dev/null
+  -e DATABASE_URL="postgres://tracker:$PASS@$DB:5432/tracker" -e LOGIN_PASSWORD="$PASS" \
+  ceng413-tracker:load-test >/dev/null
 until curl -sf "http://127.0.0.1:$PORT/readyz" >/dev/null; do sleep 1; done   # the app creates the tables
 
 echo "== Filling the database"
@@ -40,7 +41,7 @@ docker exec "$DB" psql -At -U tracker -d tracker -c "
        || (SELECT count(*) FROM step_results) || ' step results'"
 
 echo "== Measuring"
-node scripts/load-test/measure.mjs "http://127.0.0.1:$PORT"
+LOGIN_PASSWORD="$PASS" node scripts/load-test/measure.mjs "http://127.0.0.1:$PORT"
 
 echo
 echo "== Memory used by the app container (limit 256 MB)"

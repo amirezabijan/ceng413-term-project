@@ -23,13 +23,14 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Open http://localhost:8080. An example project is already there. Choose your role at the top right.
+Open http://localhost:8080 and sign in: choose a role and type the `LOGIN_PASSWORD` from your `.env`.
+An example project is already there. Two tabs can be signed in with two different roles.
 Stop with `Ctrl+C`. Your data stays. `docker compose down -v` also deletes the data.
 
 ## Try the main idea
 
 1. Open **Campus Library App**, then **Sprints**, then **Sprint 2**. Keep this window open.
-2. Open the same address in a second window and choose **QA analyst**.
+2. Open the same address in a second window and sign in as **QA analyst**.
 3. In the second window open **Search by author**, set one step to **Fail** and save.
 4. Look at the first window: the requirement moves to **Failed** by itself.
 
@@ -83,5 +84,7 @@ All settings are environment variables. There is no password in the code or in t
 | `DATABASE_URL` | Address of the PostgreSQL database, required |
 | `PORT` | Port to listen on, default 8080 |
 | `SEED_DEMO` | `true` adds the example project if the database is empty |
+| `LOGIN_PASSWORD` | Sign-in password, the same for every role, required to sign in |
+| `SESSION_SECRET` | Long random text that signs the sign-in tickets; the same for every copy |
 
 `GET /healthz` says if the program is alive. `GET /readyz` says if it can also reach the database.

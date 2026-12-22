@@ -88,3 +88,9 @@ dialog label, dialog fieldset { margin: 1rem 0; } fieldset { border: 1px solid v
   .filters label, .filters select { width: 100%; max-width: none; } .steps-edit { padding-left: 1.2rem; } .steps-edit li { grid-template-columns: 1fr auto auto; } .steps-edit li input:first-child { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Sign-in screen */
+.login { max-width: 24rem; margin: 3rem auto; display: grid; gap: 1rem; }
+.login h1 { margin: 0; }
+.top .role button { background: transparent; color: #fff; border-color: #ffffff88; }
+[hidden] { display: none !important; } /* .role uses display:flex, which would show hidden parts */

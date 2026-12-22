@@ -1,6 +1,8 @@
 // Puts the pieces together. It does not start listening, so tests can use it directly.
 import { fileURLToPath } from 'node:url';
 import express from 'express';
+import { createAuth } from './auth.js';
+import { ROLES } from './http.js';
 import { projectRoutes } from './routes/projects.js';
 import { requirementRoutes } from './routes/requirements.js';
 import { sprintRoutes } from './routes/sprints.js';
@@ -8,7 +10,9 @@ import { testRoutes } from './routes/tests.js';
 
 const PUBLIC = fileURLToPath(new URL('../public', import.meta.url));
 
-export function createApp(db) {
+export function createApp(db, {
+  auth = createAuth({ password: process.env.LOGIN_PASSWORD, secret: process.env.SESSION_SECRET }),
+} = {}) {
   const app = express();
   app.disable('x-powered-by');
 
@@ -48,6 +52,20 @@ export function createApp(db) {
     next();
   });
   app.use('/api', express.json({ limit: '100kb' }));
+
+  // Sign in: role + password -> signed ticket. The only address that works without a ticket.
+  app.post('/api/login', (req, res) => {
+    const role = req.body?.role;
+    res.json({ token: auth.login(role, req.body?.password, req.ip), role, name: ROLES[role] });
+  });
+  // Every other /api address needs a valid ticket. The role is read from the ticket.
+  app.use('/api', (req, res, next) => {
+    const role = auth.roleOf(req.get('authorization')?.replace(/^Bearer /, ''));
+    if (!role) return res.status(401).json({ error: 'Please sign in.' });
+    req.role = role;
+    next();
+  });
+
   app.use('/api', projectRoutes(db), requirementRoutes(db), testRoutes(db), sprintRoutes(db));
   app.use('/api', (req, res) => res.status(404).json({ error: 'Unknown address.' }));
 

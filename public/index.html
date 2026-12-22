@@ -12,13 +12,10 @@
   <a class="skip" href="#view">Skip to content</a>
   <header class="top">
     <a class="brand" href="#/"><img src="/icon.svg" alt="" width="28" height="28"> Tracker</a>
-    <label class="role">I am the
-      <select id="role">
-        <option value="pm">Manager</option>
-        <option value="ba">Business analyst</option>
-        <option value="qa">QA analyst</option>
-      </select>
-    </label>
+    <div class="role" id="who" hidden>
+      <span>Signed in as <strong id="who-name"></strong></span>
+      <button id="sign-out" class="small">Sign out</button>
+    </div>
   </header>
   <main id="view" tabindex="-1"><p class="muted">Loading…</p></main>
   <div id="message" role="status" aria-live="polite"></div>

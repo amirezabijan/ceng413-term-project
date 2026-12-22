@@ -12,12 +12,12 @@ export const ROLES = { pm: 'Manager', ba: 'Business analyst', qa: 'QA analyst' }
 
 /**
  * Lets a request through only if its role is in the list.
- * The browser sends the role in the X-Role header. This is a role check, not a
- * login: nobody proves who they are. See "Limits" in docs/REPORT.md.
+ * req.role comes from the signed sign-in ticket (src/auth.js, checked in src/app.js),
+ * so a browser cannot simply claim another role.
  */
 export function allow(...roles) {
   return (req, res, next) => {
-    if (roles.includes(req.get('x-role'))) return next();
+    if (roles.includes(req.role)) return next();
     const names = roles.map((role) => ROLES[role]).join(' or ');
     throw new HttpError(403, `Only the ${names} can do this.`);
   };

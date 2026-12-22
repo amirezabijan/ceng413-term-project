@@ -3,7 +3,7 @@
 //   #/projects/1/requirements   epics and requirements
 //   #/projects/1/tests/7        one test
 //   #/projects/1/sprints/2      the live board
-import { api, can, user } from './api.js';
+import { api, can, session, user } from './api.js';
 import { button, h, say } from './dom.js';
 import { projectForm, projectsView } from './projects.js';
 import { requirementsView } from './requirements.js';
@@ -25,6 +25,13 @@ async function show() {
   const [path, search] = location.hash.slice(1).split('?');
   const [, area, projectId, tab, itemId] = path.split('/');
   const context = { query: new URLSearchParams(search), refresh: show, go, onLeave };
+
+  who.hidden = !user.token;
+  document.getElementById('who-name').textContent = ROLE_NAMES[user.role] ?? '';
+  if (!user.token) {
+    view.replaceChildren(loginView());
+    return;
+  }
 
   let content;
   try {
@@ -72,12 +79,43 @@ function go(address) {
   else location.hash = address;
 }
 
-const role = document.getElementById('role');
-role.value = user.role;
-role.addEventListener('change', () => {
-  user.role = role.value;
+// Sign in: choose a role, type the password. The server answers with a ticket for this tab.
+const ROLE_NAMES = { pm: 'Manager', ba: 'Business analyst', qa: 'QA analyst' };
+
+function loginView() {
+  const form = h('form', {
+    class: 'panel login',
+    onsubmit: async (event) => {
+      event.preventDefault();
+      const data = new FormData(event.target);
+      const submit = event.submitter;
+      submit.disabled = true;
+      try {
+        user.signIn(await api.post('/login', { role: data.get('role'), password: data.get('password') }));
+        show();
+      } catch (err) {
+        say(err.message, true);
+        submit.disabled = false;
+      }
+    },
+  },
+  h('h1', {}, 'Sign in'),
+  h('label', {}, 'Role', h('select', { name: 'role' },
+    Object.entries(ROLE_NAMES).map(([value, name]) => h('option', { value }, name)))),
+  h('label', {}, 'Password', h('input', { name: 'password', type: 'password', required: true, autocomplete: 'current-password' })),
+  h('button', { class: 'primary' }, 'Sign in'));
+  return form;
+}
+
+const who = document.getElementById('who');
+document.getElementById('sign-out').addEventListener('click', () => {
+  user.signOut();
   show();
 });
+session.expired = () => {
+  say('Please sign in again.', true);
+  show();
+};
 window.addEventListener('hashchange', async () => {
   await show();
   window.scrollTo(0, 0);

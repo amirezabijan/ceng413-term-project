@@ -3,6 +3,7 @@
 import { after, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../src/app.js';
+import { createAuth } from '../src/auth.js';
 import { createDb } from '../src/db.js';
 import { seedDemo } from '../src/seed.js';
 
@@ -12,12 +13,15 @@ assert.ok(url, 'Set TEST_DATABASE_URL first. ./pipeline.sh does it for you.');
 const db = createDb(url);
 let server;
 let base;
+const PASSWORD = 'test-password';
+const tickets = {}; // role -> sign-in ticket
 
 before(async () => {
   await db.ready();
-  server = createApp(db).listen(0);
+  server = createApp(db, { auth: createAuth({ password: PASSWORD, secret: 'test-secret' }) }).listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
   base = `http://127.0.0.1:${server.address().port}`;
+  for (const role of ['pm', 'ba', 'qa']) tickets[role] = (await login(role, PASSWORD)).body.token;
 });
 after(async () => {
   server.close();
@@ -25,11 +29,21 @@ after(async () => {
 });
 beforeEach(() => db.query('TRUNCATE projects, epics, requirements, test_cases, test_steps, sprints, sprint_requirements, test_runs, step_results RESTART IDENTITY'));
 
-/** Sends a request as one role and returns the code and the answer. */
-async function call(role, method, path, body) {
+/** Signs in and returns the code and the answer (with the ticket). */
+async function login(role, password) {
+  const res = await fetch(`${base}/api/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ role, password }),
+  });
+  return { status: res.status, body: await res.json() };
+}
+
+/** Sends a request as one signed-in role (null = not signed in) and returns the code and the answer. */
+async function call(role, method, path, body, ticket = tickets[role]) {
   const res = await fetch(base + path, {
     method,
-    headers: { ...(role && { 'X-Role': role }), ...(body && { 'Content-Type': 'application/json' }) },
+    headers: { ...(ticket && { Authorization: `Bearer ${ticket}` }), ...(body && { 'Content-Type': 'application/json' }) },
     body: body && JSON.stringify(body),
   });
   return { status: res.status, body: res.status === 204 ? null : await res.json() };
@@ -101,10 +115,11 @@ test('each role can only change its own part', async () => {
     ['ba', 'PUT', `/api/sprints/${sprint.id}/state`, { state: 'completed' }],
     ['pm', 'POST', `/api/tests/${testCase.id}/runs`, {}],
     ['qa', 'PUT', `/api/projects/${project.id}/archived`, { archived: true }],
-    [null, 'DELETE', `/api/tests/${testCase.id}`],
-    ['admin', 'DELETE', `/api/epics/${epic.id}`],
   ];
   for (const args of denied) assert.equal((await call(...args)).status, 403, args.join(' '));
+  // Not signed in, or a role that does not exist: no ticket, so "please sign in".
+  assert.equal((await call(null, 'DELETE', `/api/tests/${testCase.id}`)).status, 401);
+  assert.equal((await call('admin', 'DELETE', `/api/epics/${epic.id}`)).status, 401);
 });
 
 test('a completed sprint keeps its final status and cannot be changed', async () => {
@@ -227,6 +242,30 @@ test('records of another project are refused, missing records answer 404', async
   assert.equal((await call('ba', 'PUT', `/api/requirements/${one.requirement.id}`, { title: 'x', epic_id: two.epic.id })).status, 400);
   assert.equal((await call('pm', 'GET', '/api/projects/999')).status, 404);
   assert.equal((await call('pm', 'GET', '/api/nothing')).status, 404);
+});
+
+test('sign in: the right password gives a ticket, a wrong one does not', async () => {
+  const good = await login('qa', PASSWORD);
+  assert.equal(good.status, 200);
+  assert.equal(good.body.role, 'qa');
+  assert.equal((await login('qa', 'wrong')).status, 401);
+  assert.equal((await login('boss', PASSWORD)).status, 400);
+});
+
+test('without a valid ticket the API answers 401', async () => {
+  assert.equal((await call(null, 'GET', '/api/projects')).status, 401);
+  assert.equal((await call(null, 'GET', '/api/projects', undefined, 'made.up')).status, 401);
+  // A ticket whose role was changed by hand: the signature no longer matches.
+  const [, signature] = tickets.qa.split('.');
+  const changed = `${Buffer.from(JSON.stringify({ role: 'pm', exp: Date.now() + 60_000 })).toString('base64url')}.${signature}`;
+  assert.equal((await call(null, 'POST', '/api/projects', { name: 'x' }, changed)).status, 401);
+  // The old X-Role header is ignored: a QA ticket stays QA.
+  const res = await fetch(`${base}/api/projects`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${tickets.qa}`, 'X-Role': 'pm', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'x' }),
+  });
+  assert.equal(res.status, 403);
 });
 
 test('text that looks like SQL is saved as plain text', async () => {
