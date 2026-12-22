@@ -73,6 +73,13 @@ variables, never in Git. Limit: one shared password, no personal accounts (see s
 
 ![Running a test step by step](images/run-test.png)
 
+**The interface.** Plain HTML, CSS and JavaScript, with no framework and no files from other sites
+(the security header allows only the app's own files). It uses a light "glass" style: see-through
+panels over a soft colour background. While a page loads, a thin bar moves at the top and the first
+visit shows grey placeholder shapes; pages slide in gently. A light in the header shows "All systems
+normal": every 20 seconds it asks `/readyz`, the same health check Kubernetes uses, so a database
+problem is visible at once. Animations are switched off for people who ask their system for less motion.
+
 ## 5. How it is built
 
 ```mermaid
@@ -121,8 +128,8 @@ sprints. The database locks the requirement for a moment, so only one of them su
 
 ## 7. Testing
 
-There are **27 automated tests**: 13 for the core rules and 14 that send real requests to the server
-with a real PostgreSQL database. They run 98% of the lines in `src` (the start file `server.js` is
+There are **33 automated tests**: 13 for the core rules, 4 for the sign-in tickets, and 16 that send
+real requests to the server with a real PostgreSQL database. They run 98% of the lines in `src` (the start file `server.js` is
 not counted).
 
 I also checked that the checks work. With a risky line, a fake key, an unpinned image and a root user

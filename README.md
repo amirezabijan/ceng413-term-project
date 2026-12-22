@@ -4,6 +4,7 @@ CENG413 term project, Istanbul Okan University. Amirreza Bizhaniaval, 220218360,
 
 A manager, a business analyst and a QA analyst share one picture of a project. When a test step
 fails, the requirement and the sprint turn red on everybody's board within about three seconds.
+Sign in with a role and a password; a light at the top shows that the server and database are healthy.
 
 ![The sprint board with one requirement waiting, one failed and one verified](docs/images/board.png)
 
