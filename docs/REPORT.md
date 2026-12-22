@@ -120,11 +120,21 @@ sprints. The database locks the requirement for a moment, so only one of them su
 |---|---|
 | Stateless, data in a database | PostgreSQL. Tested with two copies on Kubernetes. |
 | Non-root user, fixed base image | User 1000, `node:22.24.0-alpine3.24` |
-| Settings from the environment | `DATABASE_URL`, `PORT`, `SEED_DEMO`. The password is in a Secret, not in the code. |
+| Settings from the environment | `DATABASE_URL`, `PORT`, `SEED_DEMO`, `LOGIN_PASSWORD`, `SESSION_SECRET`. Passwords are secrets, not in the code. |
 | Health endpoint | `/healthz` (alive) and `/readyz` (can reach the database) |
 | Resource limits | At most half a CPU and 256 MB of memory |
 | Tests and pipeline with security checks | Six stages in `pipeline.sh`, the same on a laptop and on GitHub |
 | README and AI log | [README](../README.md), [AI log](AI-LOG.md) |
+
+### Deployed on VibeHub
+
+The app runs on the course platform VibeHub: https://amirreza-tracker.okan-uni.atptech.services
+
+VibeHub builds the image from this GitHub repository with my Dockerfile, then runs its own checks:
+secret scan, code scan (SAST), library scan (SCA), image scan, SBOM and a quality gate. The first
+release (20261222.1, 22 Dec 2026) passed all of them with **no findings**. VibeHub gives the app its own
+PostgreSQL and passes the address in `DATABASE_URL`; it uses my `/healthz` and `/readyz` checks.
+The sign-in password is stored there as a secret.
 
 ## 7. Testing
 

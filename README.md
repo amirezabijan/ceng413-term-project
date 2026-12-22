@@ -6,6 +6,8 @@ A manager, a business analyst and a QA analyst share one picture of a project. W
 fails, the requirement and the sprint turn red on everybody's board within about three seconds.
 Sign in with a role and a password; a light at the top shows that the server and database are healthy.
 
+**Live on VibeHub:** https://amirreza-tracker.okan-uni.atptech.services (sign in with a role and the course demo password).
+
 ![The sprint board with one requirement waiting, one failed and one verified](docs/images/board.png)
 
 | Read this | To learn |
