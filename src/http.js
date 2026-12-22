@@ -51,12 +51,20 @@ export function oneOf(body, field, choices) {
   return value;
 }
 
-/** Accepts only real dates written as YYYY-MM-DD. 2026-02-30 is refused. */
+/** A sprint date must fall in these years, so typos like 1999 or 2999 are refused. */
+const MIN_YEAR = 2000;
+const MAX_YEAR = 2100;
+
+/** Accepts only real dates written as YYYY-MM-DD between 2000 and 2100. 2026-02-30 is refused. */
 export function date(body, field) {
   const value = text(body, field, { required: true, max: 10 });
   const parsed = new Date(`${value}T00:00:00Z`);
   if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
     throw new HttpError(400, `${field} must be a date like 2026-12-22.`);
+  }
+  const year = parsed.getUTCFullYear();
+  if (year < MIN_YEAR || year > MAX_YEAR) {
+    throw new HttpError(400, `${field} must be between ${MIN_YEAR} and ${MAX_YEAR}.`);
   }
   return value;
 }

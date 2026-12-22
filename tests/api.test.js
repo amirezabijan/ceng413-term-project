@@ -201,6 +201,8 @@ test('wrong input gets a clear 400, never a 500', async () => {
     ['pm', 'POST', `/api/projects/${project.id}/epics`, { title: 'x', priority: 'urgent' }],
     ['pm', 'POST', `/api/projects/${project.id}/sprints`, { name: 'x', start_date: '2026-02-30', end_date: '2026-03-01' }],
     ['pm', 'POST', `/api/projects/${project.id}/sprints`, { name: 'x', start_date: '2026-03-02', end_date: '2026-03-01' }],
+    ['pm', 'POST', `/api/projects/${project.id}/sprints`, { name: 'x', start_date: '1999-01-01', end_date: '1999-01-10' }],
+    ['pm', 'POST', `/api/projects/${project.id}/sprints`, { name: 'x', start_date: '2101-01-01', end_date: '2101-01-10' }],
     ['pm', 'PUT', `/api/projects/${project.id}/archived`, { archived: 'yes' }],
     ['ba', 'PUT', `/api/requirements/${requirement.id}`, { title: 'x' }],
     ['qa', 'POST', `/api/requirements/${requirement.id}/tests`, { title: 'x', steps: [] }],

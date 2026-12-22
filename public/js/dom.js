@@ -77,6 +77,9 @@ function makeInput(field) {
   if (field.type === 'textarea') input = h('textarea', { ...common, rows: 3 });
   else if (field.type === 'select') {
     input = h('select', common, field.options.map(([value, label]) => h('option', { value }, label)));
+  } else if (field.type === 'date') {
+    // Same limits as the server (src/http.js), so the date picker stops typos early.
+    input = h('input', { ...common, type: 'date', min: '2000-01-01', max: '2100-12-31' });
   } else input = h('input', { ...common, type: field.type ?? 'text' });
   if (field.value !== undefined) input.value = field.value;
   const hint = field.hint && h('small', {}, field.hint);
