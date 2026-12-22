@@ -28,11 +28,14 @@ async function show() {
 
   who.hidden = !user.token;
   document.getElementById('who-name').textContent = ROLE_NAMES[user.role] ?? '';
+  document.getElementById('who-initial').textContent = (ROLE_NAMES[user.role] ?? '?')[0];
   if (!user.token) {
+    loading(false);
     view.replaceChildren(loginView());
     return;
   }
 
+  loading(true);
   let content;
   try {
     content = area === 'projects' && projectId
@@ -44,7 +47,13 @@ async function show() {
   // The user may have opened another page while this one was loading.
   if (thisVisit !== visit) return cleanUp();
   leave = cleanUp;
+  loading(false);
   view.replaceChildren(content);
+}
+
+/** The thin bar at the top of the page runs while a page loads; the old page fades a little. */
+function loading(on) {
+  document.body.classList.toggle('loading', on);
 }
 
 async function projectPage({ projectId, tab, itemId, ...context }) {
@@ -84,7 +93,7 @@ const ROLE_NAMES = { pm: 'Manager', ba: 'Business analyst', qa: 'QA analyst' };
 
 function loginView() {
   const form = h('form', {
-    class: 'panel login',
+    class: 'panel login-card',
     onsubmit: async (event) => {
       event.preventDefault();
       const data = new FormData(event.target);
@@ -99,12 +108,33 @@ function loginView() {
       }
     },
   },
-  h('h1', {}, 'Sign in'),
+  h('h2', {}, 'Sign in'),
+  h('p', { class: 'muted' }, 'Choose your role and type the password.'),
   h('label', {}, 'Role', h('select', { name: 'role' },
     Object.entries(ROLE_NAMES).map(([value, name]) => h('option', { value }, name)))),
   h('label', {}, 'Password', h('input', { name: 'password', type: 'password', required: true, autocomplete: 'current-password' })),
-  h('button', { class: 'primary' }, 'Sign in'));
-  return form;
+  h('button', { class: 'primary wide' }, 'Sign in'));
+  return h('div', { class: 'login' },
+    h('section', { class: 'login-intro' },
+      h('p', { class: 'eyebrow' }, 'Requirements & test tracking'),
+      h('h1', {}, 'Know what is ', h('span', { class: 'shine' }, 'really done'), '.'),
+      h('p', { class: 'lead' }, 'Every requirement is linked to its tests. The status is calculated from real test results, and the sprint board updates by itself.'),
+      h('ul', { class: 'perks' },
+        h('li', {}, 'Live sprint board'),
+        h('li', {}, 'Step-by-step test runs with history'),
+        h('li', {}, 'Roles: Manager, Business analyst, QA analyst'))),
+    form);
+}
+
+// The light in the header: asks the server every 20 seconds if it and its database are healthy.
+async function checkHealth() {
+  const light = document.getElementById('health');
+  const ok = await fetch('/readyz', { cache: 'no-store' }).then((res) => res.ok, () => false);
+  const state = ok ? 'health ok' : 'health bad';
+  if (light.className === state) return; // only change (and announce) when the state changes
+  light.className = state;
+  light.title = ok ? 'All systems normal' : 'The database is not reachable';
+  light.querySelector('span').textContent = ok ? 'All systems normal' : 'Offline';
 }
 
 const who = document.getElementById('who');
@@ -124,3 +154,5 @@ window.addEventListener('hashchange', async () => {
 // Any button that fails without its own message ends here.
 window.addEventListener('unhandledrejection', (event) => say(event.reason?.message ?? 'Something went wrong.', true));
 show();
+checkHealth();
+setInterval(checkHealth, 20_000);

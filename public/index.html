@@ -10,14 +10,26 @@
 </head>
 <body>
   <a class="skip" href="#view">Skip to content</a>
+  <div id="progress" aria-hidden="true"></div>
+  <div class="aurora" aria-hidden="true"></div>
   <header class="top">
-    <a class="brand" href="#/"><img src="/icon.svg" alt="" width="28" height="28"> Tracker</a>
-    <div class="role" id="who" hidden>
-      <span>Signed in as <strong id="who-name"></strong></span>
-      <button id="sign-out" class="small">Sign out</button>
+    <a class="brand" href="#/"><img src="/icon.svg" alt="" width="30" height="30"> <span>Tracker</span></a>
+    <div class="top-right">
+      <span id="health" class="health" role="status"><span>Checking…</span></span>
+      <div class="role" id="who" hidden>
+        <span class="avatar" id="who-initial" aria-hidden="true"></span>
+        <span class="who-text">Signed in as <strong id="who-name"></strong></span>
+        <button id="sign-out" class="small ghost">Sign out</button>
+      </div>
     </div>
   </header>
-  <main id="view" tabindex="-1"><p class="muted">Loading…</p></main>
+  <main id="view" tabindex="-1">
+    <div class="splash" role="status" aria-label="Loading">
+      <img src="/icon.svg" alt="" width="56" height="56">
+      <div class="skeleton line w40"></div>
+      <div class="skeleton-cards"><div class="skeleton card-sk"></div><div class="skeleton card-sk"></div><div class="skeleton card-sk"></div></div>
+    </div>
+  </main>
   <div id="message" role="status" aria-live="polite"></div>
   <noscript>This page needs JavaScript.</noscript>
 </body>
