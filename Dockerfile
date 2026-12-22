@@ -8,6 +8,16 @@ RUN npm ci --omit=dev
 
 FROM node:22.24.0-alpine3.24
 ENV NODE_ENV=production PORT=8080
+# Two fixes for the image scan (still as root, before USER 1000):
+# 1. apk upgrade installs the Alpine security fixes (busybox, OpenSSL) published after the base image.
+#    Docker caches this step, so change the date to pull newer fixes on the next build.
+# 2. The app runs with "node" only. npm, npx, corepack and yarn ship with the base image
+#    and carry their own vulnerable libraries (tar, cross-spawn...), so they are removed.
+RUN echo "alpine fixes as of 2026-12-22" \
+ && apk upgrade --no-cache \
+ && rm -rf /usr/local/lib/node_modules /opt/yarn-* \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+           /usr/local/bin/yarn /usr/local/bin/yarnpkg
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json ./
