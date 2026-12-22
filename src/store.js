@@ -36,7 +36,7 @@ export async function openProjectOf(db, kind, recordId) {
  * All tests of a project, each with its calculated status.
  * The inner query finds the latest run that was made with the current steps.
  */
-export async function testsOfProject(db, projectId) {
+export async function testsOfProject(db, projectId, requirementIds = null) {
   const { rows } = await db.query(
     `SELECT t.id, t.title, t.requirement_id, r.title AS requirement_title,
             (SELECT count(*)::int FROM test_steps s WHERE s.test_case_id = t.id) AS step_count,
@@ -53,15 +53,18 @@ export async function testsOfProject(db, projectId) {
        WHERE run.test_case_id = t.id AND run.steps_version = t.steps_version
        ORDER BY run.id DESC LIMIT 1
      ) last ON true
-     WHERE e.project_id = $1
+     WHERE e.project_id = $1 AND ($2::int[] IS NULL OR t.requirement_id = ANY($2::int[]))
      ORDER BY t.id`,
-    [projectId],
+    [projectId, requirementIds],
   );
   return rows.map(({ results, ...test }) => ({ ...test, status: testStatus(results) }));
 }
 
-/** All requirements of a project, each with its tests and its calculated status. */
-export async function requirementsOfProject(db, projectId) {
+/**
+ * All requirements of a project, each with its tests and its calculated status.
+ * requirementIds (optional): only these. The board needs 30 requirements, not all 5,000.
+ */
+export async function requirementsOfProject(db, projectId, requirementIds = null) {
   const { rows } = await db.query(
     `SELECT r.id, r.title, r.description, r.acceptance_criteria, r.updated_at,
             r.epic_id, e.title AS epic_title, e.priority,
@@ -71,13 +74,16 @@ export async function requirementsOfProject(db, projectId) {
      LEFT JOIN (sprint_requirements sr
                 JOIN sprints s ON s.id = sr.sprint_id AND s.state <> 'completed')
             ON sr.requirement_id = r.id
-     WHERE e.project_id = $1
+     WHERE e.project_id = $1 AND ($2::int[] IS NULL OR r.id = ANY($2::int[]))
      ORDER BY r.id`,
-    [projectId],
+    [projectId, requirementIds],
   );
-  const tests = await testsOfProject(db, projectId);
+  const tests = await testsOfProject(db, projectId, requirementIds);
+  // Sort the tests into groups once. Searching the whole list for every requirement
+  // was 5,000 x 10,000 = 50 million checks in the load test (scripts/load-test).
+  const testsByRequirement = Map.groupBy(tests, (test) => test.requirement_id);
   return rows.map((requirement) => {
-    const own = tests.filter((test) => test.requirement_id === requirement.id);
+    const own = testsByRequirement.get(requirement.id) ?? [];
     return { ...requirement, tests: own, status: requirementStatus(own.map((test) => test.status)) };
   });
 }

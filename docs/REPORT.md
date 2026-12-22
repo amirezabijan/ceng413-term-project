@@ -143,8 +143,12 @@ project was never added, because the app tried only once. Now it tries again eve
   who they are. Before real use, the role must come from a login.
 - **Evidence is a link,** not an uploaded file.
 - **A test belongs to one requirement.** If one test should check two requirements, it must be copied.
-- **All requirements of a project are loaded together** to calculate their status. This is fine for
-  hundreds of requirements, but I have not measured it with many thousands.
+- **Measured with 5,000 requirements** (10,000 tests, 20,000 runs; `scripts/load-test/run.sh`, results in
+  `docs/LOAD-TEST.md`). The first run found a real problem: the board and the sprint list calculated the
+  status of every requirement in the project, and matched tests to requirements by searching the whole
+  list each time. 20 people opening a big board at once got error 500. After the fix a board of 30
+  answers in about 7 ms. The requirements page still sends all 5,000 at once (about 3 MB, 0.2 s);
+  with much more data it would need pages.
 
 ## 9. What comes next
 

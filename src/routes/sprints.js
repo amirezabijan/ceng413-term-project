@@ -17,7 +17,9 @@ export function sprintRoutes(db) {
       `SELECT sr.* FROM sprint_requirements sr JOIN sprints s ON s.id = sr.sprint_id WHERE s.project_id = $1`,
       [projectId],
     );
-    const requirements = await requirementsOfProject(db, projectId);
+    // Only the requirements that are in a sprint, not the whole project.
+    const inAnySprint = [...new Set(links.rows.map((row) => row.requirement_id))];
+    const requirements = await requirementsOfProject(db, projectId, inAnySprint);
     res.json(sprints.rows.map((sprint) => {
       const inSprint = links.rows.filter((row) => row.sprint_id === sprint.id);
       return { ...sprint, summary: summarise(withStatus(inSprint, requirements).map((r) => r.status)) };
@@ -111,7 +113,8 @@ export function sprintRoutes(db) {
     const { id: projectId } = await projectOf(db, 'sprint', sprintId);
     const sprint = await db.query('SELECT * FROM sprints WHERE id = $1', [sprintId]);
     const links = await db.query('SELECT * FROM sprint_requirements WHERE sprint_id = $1', [sprintId]);
-    const requirements = withStatus(links.rows, await requirementsOfProject(db, projectId));
+    const ids = links.rows.map((row) => row.requirement_id);
+    const requirements = withStatus(links.rows, await requirementsOfProject(db, projectId, ids));
     const runs = await db.query(
       `SELECT run.id, run.tester, run.created_at, t.id AS test_id, t.title AS test_title,
               (SELECT array_agg(sr.result) FROM step_results sr WHERE sr.run_id = run.id) AS results
@@ -150,16 +153,18 @@ async function lockOpenSprint(tx, sprintId) {
 
 /** Open sprint: the live status. Completed sprint: the status saved on its last day. */
 function withStatus(links, requirements) {
+  const byId = new Map(requirements.map((r) => [r.id, r]));
   return links
     .map((row) => {
-      const requirement = requirements.find((r) => r.id === row.requirement_id);
+      const requirement = byId.get(row.requirement_id);
       return { ...requirement, status: row.final_status ?? requirement.status };
     })
     .sort((a, b) => a.id - b.id);
 }
 
 async function saveFinalStatuses(tx, sprintId, projectId) {
-  const requirements = await requirementsOfProject(tx, projectId);
+  const links = await tx.query('SELECT requirement_id FROM sprint_requirements WHERE sprint_id = $1', [sprintId]);
+  const requirements = await requirementsOfProject(tx, projectId, links.rows.map((row) => row.requirement_id));
   for (const requirement of requirements) {
     await tx.query(
       'UPDATE sprint_requirements SET final_status = $3 WHERE sprint_id = $1 AND requirement_id = $2',

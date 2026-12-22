@@ -13,6 +13,7 @@ The course asks: which tool, for what task, what I changed, and one mistake it m
 | Wrote the code, the tests and the Docker, Kubernetes and pipeline files | `src`, `public`, `tests`, `k8s`, `pipeline.sh` |
 | Tested the app in a browser, in Docker and on Kubernetes | Report, section 7 |
 | Wrote the first version of the report, README and slides | `docs`, `README.md` |
+| 22 Dec: wrote a load test with 5,000 requirements, found the slow board and the error 500, fixed them | `scripts/load-test`, `docs/LOAD-TEST.md` |
 
 ## Mistakes the AI made, and how they were found
 

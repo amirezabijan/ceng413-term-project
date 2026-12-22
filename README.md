@@ -50,6 +50,12 @@ npm ci
 | deps | npm audit | Do our libraries have known problems? |
 | docker | two rules | Is the base image version fixed? Is the user not root? |
 
+Load test with 5,000 requirements (separate app on port 8081, results in [docs/LOAD-TEST.md](docs/LOAD-TEST.md)):
+
+```bash
+./scripts/load-test/run.sh
+```
+
 GitHub Actions runs the same script on every push, then builds the image and starts it
 ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
 
